@@ -1,0 +1,7 @@
+[package]
+name = "sv-ast"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+lady-deirdre = "2.2.0"
