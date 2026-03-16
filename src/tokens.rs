@@ -39,6 +39,10 @@ pub enum VerilogToken {
     ArgOpen,
     #[rule(')')]
     ArgClose,
+    #[rule('[')]
+    BracketOpen,
+    #[rule(']')]
+    BracketClose,
     #[rule('#')]
     Parameters,
     #[rule("input")]
@@ -53,6 +57,9 @@ pub enum VerilogToken {
     #[rule("reg")]
     #[priority(1)]
     Register,
+    #[rule((DEC|'_')+ )]
+    #[priority(2)]
+    Number,
     #[rule('-'? DEC* '\''? 's'? ('B' | 'b') (BINIM|'_')+ )]
     #[priority(1)]
     BinNumber,
@@ -82,4 +89,25 @@ pub enum VerilogToken {
     GraveAccent,
     #[rule("`define")]
     MDefine,
+    #[rule("assign")]
+    #[priority(1)]
+    Assign,
+    #[rule("posedge")]
+    #[priority(1)]
+    Posedge,
+    #[rule("negedge")]
+    #[priority(1)]
+    Negedge,
+    #[rule('=')]
+    Eq,
+    #[rule(';')]
+    SemiColon,
+    #[rule('&')]
+    And,
+    #[rule('|')]
+    Or,
+    #[rule(':')]
+    Colon,
+    #[rule(',')]
+    Comma,
 }
