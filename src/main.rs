@@ -1,46 +1,24 @@
 use lady_deirdre::{
-    syntax::{AbstractNode, Node, SyntaxTree},
-    units::Document,
+    lexis::SourceCode, syntax::{AbstractNode, Node, SyntaxTree}, units::Document
 };
 
 use crate::syntax::VerilogNode;
 
 mod syntax;
 mod tokens;
+mod variables;
 
 fn main() {
-    static INPUT: &'static str = r#"
-    module test (
-        input wire clk,
-        input reset,
-        input [7:0] data,
-        output valid,
-        output reg [7:0]ot
-    )
+    let input = std::fs::read_to_string("tests/simple.v").unwrap();
 
-    reg [3:0] short;
-    reg one,two;
-    
-    wire test_lgc;
-    assign test_lgc = clk & !reset;
+    VerilogNode::debug(&input);
 
-    always @(posedge clk)begin
-
-    end 
-    endmodule
-
-
-    module test_1
-    always @(clk)
-    endmodule
-    "#;
-
-    VerilogNode::debug(INPUT);
-
-    let doc = Document::<VerilogNode>::new_immutable(INPUT);
+    let doc = Document::<VerilogNode>::new_immutable(input);
 
     for err in doc.errors() {
-        println!("{err:?}");
+        let chars = doc.chars(&err.span);
+        let text = chars.collect::<String>();
+        println!("{text}: {:}", err.display(&doc));
     }
     assert!(doc.errors().next().is_none());
 
@@ -50,7 +28,8 @@ fn main() {
             lady_deirdre::syntax::RefKind::Node => {
                 let nr = child.as_node_ref();
                 let node = doc.get_node(&nr.entry).unwrap();
-                println!("{node:#?}")
+                println!("{node:#?}");
+                display_module(&doc, node);
             }
         }
     }
@@ -58,4 +37,43 @@ fn main() {
     // for node in doc.nodes() {
     //     println!("{node:#?}")
     // }
+}
+
+fn display_module(doc: &Document<VerilogNode>, node: &VerilogNode){
+    for child in node.children_iter(){
+        match child.kind() {
+            lady_deirdre::syntax::RefKind::Token => {
+                let tk = child.as_token_ref();
+                let token = doc.get_token(&tk.entry).unwrap();
+            },
+            lady_deirdre::syntax::RefKind::Node => {
+                let nr = child.as_node_ref();
+                let node = doc.get_node(&nr.entry).unwrap();
+                match node {
+                    VerilogNode::Assign { node: _, parent, start, left, right, end } => {
+                        display_assign(doc, node);
+                    },
+                    VerilogNode::Declaration { node, parent, start, range, names, end } => {},
+                    VerilogNode::Module { node, parent, start, name, args, entries, end } => {},
+                    VerilogNode::ModuleArgs { node, parent, start, ports, end } => {},
+                    VerilogNode::ModulePort { node, parent, start, dir, range, name, end } => {},
+                    VerilogNode::AlwaysBlock { node, parent, start, begin, args, end } => {},
+                    _ => unimplemented!()
+                }
+            },
+        }
+    }
+}
+
+fn display_assign(doc: &Document<VerilogNode>, node: &VerilogNode){
+    match node {
+        VerilogNode::Assign { node:_, parent, start, left, right, end } => {
+            let name = doc.get_string(&left.entry).unwrap();
+            println!("Assign {name} = ;");
+        },
+        _=> {
+            unreachable!();
+        }
+    }
+    
 }
